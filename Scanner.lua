@@ -47,7 +47,7 @@ end
 -- Returns entries (in category order) and a flag: true when some item's data
 -- was not loaded yet and a later rescan may change the result.
 function Scanner.Scan()
-  local db, level = ns.db, UnitLevel("player")
+  local Cfg, level = ns.Cfg, UnitLevel("player")
   local _, class = UnitClass("player")
   local byCat, waiting = {}, false
 
@@ -65,10 +65,10 @@ function Scanner.Scan()
 
   local prio = ns.Spec.Priority()
   local entries, taken = {}, {}
-  for _, cat in ipairs(ns.CATEGORIES) do
-    if db.categories[cat] then
+  for _, cat in ipairs(Cfg.Order()) do
+    if Cfg.Enabled(cat) then
       local pool = byCat[cat] or {}
-      local spellID = class == "MAGE" and db.mageConjuredFirst and ns.MAGE_SPELLS[cat] or nil
+      local spellID = class == "MAGE" and Cfg.Get("mageConjuredFirst") and ns.MAGE_SPELLS[cat] or nil
       if spellID and not spellKnown(spellID) then spellID = nil end
       if spellID then   -- mages: only their own conjured items count
         local conjured = {}
@@ -77,7 +77,7 @@ function Scanner.Scan()
       end
       local best
       for _, it in ipairs(pool) do
-        if cat == "buffFood" then
+        if cat == "buffFood" or cat == "miscBuff" then
           if matchesPriority(it, prio) and (not best or betterBuff(it, best, prio)) then best = it end
         elseif not best or better(it, best) then
           best = it

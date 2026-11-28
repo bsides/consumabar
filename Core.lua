@@ -47,6 +47,6 @@ SlashCmdList["CONSUMABAR"] = function(msg)
   if fn then
     fn(args)
   else
-    ns.Print(ns.L["Commands: scan, refresh, spec, stats, dump, lock, unlock, size, spacing, follow, vertical, fade, alpha, keys, toggle, probe, probe2, probe3"])
+    ns.Print(ns.L["Commands:"] .. " scan, refresh, spec, stats, order, dump, lock, unlock, size, spacing, follow, vertical, fade, alpha, keys, toggle, probe, probe2, probe3")
   end
 end

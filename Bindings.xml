@@ -5,4 +5,5 @@
   <Binding name="CLICK ConsumaBarBtn_healthPotion:LeftButton" category="ADDONS"></Binding>
   <Binding name="CLICK ConsumaBarBtn_manaPotion:LeftButton" category="ADDONS"></Binding>
   <Binding name="CLICK ConsumaBarBtn_bandage:LeftButton" category="ADDONS"></Binding>
+  <Binding name="CLICK ConsumaBarBtn_miscBuff:LeftButton" category="ADDONS"></Binding>
 </Bindings>

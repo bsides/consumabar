@@ -1,10 +1,11 @@
 local _, ns = ...
 local L = ns.L
 
-ns.CATEGORIES = { "food", "buffFood", "water", "healthPotion", "manaPotion", "bandage" }
+-- Default order on the bar is the order of this list (changeable in the options).
+ns.CATEGORIES = { "food", "water", "buffFood", "healthPotion", "manaPotion", "bandage", "miscBuff" }
 ns.CATEGORY_LABEL = {
   food = L["Food"], buffFood = L["Buff food"], water = L["Water"],
-  healthPotion = L["Health potion"], manaPotion = L["Mana potion"], bandage = L["Bandage"],
+  healthPotion = L["Health potion"], manaPotion = L["Mana potion"], bandage = L["Bandage"], miscBuff = L["Other buffs"],
 }
 
 -- Key binding names (Bindings.xml): one per category button.
@@ -54,13 +55,31 @@ ns.STAT_PROFILES = {
               { name = "Survival", stats = AGI }, default = AGI },
 }
 
-ns.defaults = {
-  size = 36, spacing = 4, vertical = false, locked = true,
-  point = "CENTER", x = 0, y = -200,
-  followBar = "main",         -- size and spacing follow this Daylight UI action bar; false = manual
-  keys = true,                -- show key binding text on the buttons
-  fade = { mode = "never", alpha = 0.35, delay = 1.5 },   -- never | ooc | combat | always
+-- Everything the options panel can change. With Daylight UI these live in its
+-- profile; without it they are kept in ConsumaBarDB.
+ns.panelDefaults = {
+  vertical = false,
+  followBar = "main",         -- "off" = use size/spacing below; or a Daylight UI action bar key
+  size = 36, spacing = 4,
+  keys = true,                -- key binding text on the buttons
+  fadeMode = "never",         -- never | ooc | combat | always
+  fadeAlpha = 0.35, fadeDelay = 1.5,
   mageConjuredFirst = true,
-  manualStats = false,        -- false = automatic by class and talent tree; or a list of stat keys
-  categories = { food = true, buffFood = true, water = true, healthPotion = true, manaPotion = true, bandage = true },
+  statMode = "auto",          -- auto = by class and talent tree | manual = the three stats below
+  stat = { first = "intellect", second = "spellpower", third = "spirit" },
+  show = { food = true, water = true, buffFood = true, healthPotion = true,
+           manaPotion = true, bandage = true, miscBuff = false },
+  order = {},                 -- filled below: slot1..slotN = ns.CATEGORIES
 }
+for i, cat in ipairs(ns.CATEGORIES) do ns.panelDefaults.order["slot" .. i] = cat end
+
+-- Panel settings plus what only the addon itself keeps (position, lock).
+ns.defaults = {
+  point = "CENTER", x = 0, y = -200, locked = true,
+}
+local function copyInto(dst, src)
+  for k, v in pairs(src) do
+    if type(v) == "table" then dst[k] = {}; copyInto(dst[k], v) else dst[k] = v end
+  end
+end
+copyInto(ns.defaults, ns.panelDefaults)

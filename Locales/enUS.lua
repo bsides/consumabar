@@ -4,16 +4,33 @@
 local _, ns = ...
 local L = ns.L
 
-L["Commands: scan, refresh, spec, stats, dump, lock, unlock, size, spacing, follow, vertical, fade, alpha, keys, toggle, probe, probe2, probe3"] = "Commands: scan, refresh, spec, stats, dump, lock, unlock, size, spacing, follow, vertical, fade, alpha, keys, toggle, probe, probe2, probe3"
+L["Commands:"] = "Commands:"
 L["Food"] = "Food"
 L["Water"] = "Water"
 L["Health potion"] = "Health potion"
 L["Mana potion"] = "Mana potion"
 L["Bandage"] = "Bandage"
 L["Buff food"] = "Buff food"
+L["Other buffs"] = "Other buffs"
 L["Probe"] = "Probe"
 L["Probe finished. Copy the text from the window and send it back."] = "Probe finished. Copy the text from the window and send it back."
 L["Probe window could not open; output printed to chat."] = "Probe window could not open; output printed to chat."
+
+-- Options panel (Plugin.lua) and messages
+for _, k in ipairs({
+  "(none)", "Intellect", "Spirit", "Stamina", "Strength", "Agility", "Attack power", "Spell power",
+  "Manual size", "Main bar", "Bar 2", "Left bar", "Right bar", "Bar 5", "Bar 6", "Bar 7", "Bar 8",
+  "Show key bindings", "Set the keys in Options > Key Bindings > AddOns > ConsumaBar.",
+  "Position", "Consuma bar", "The best food, water, potion and bandage in your bags, one button each.",
+  "Layout", "Vertical", "Stack the buttons top to bottom.", "Size follows",
+  "Use the button size and spacing of a Daylight UI action bar.", "Button size", "Spacing",
+  "Fade", "Fade when", "The mouse over the bar always makes it opaque.", "Never", "Out of combat",
+  "In combat", "Always", "Faded opacity", "Delay before fading", "Buttons", "Order", "Mage",
+  "Conjured first", "Use your conjured food and water; with none left, show the conjure spell.",
+  "Stat priority", "Automatic follows your class and the talent tree with the most points.",
+  "Automatic", "Manual", "First stat", "Second stat", "Third stat", "Show detected talent tree",
+  "Consum.", "This setting lives in the Daylight UI options: Plugins > ConsumaBar.",
+}) do L[k] = k end
 
 -- Tooltip patterns. Lowercase Lua patterns matched against the lowercased
 -- tooltip text. Translate these for a non-English client, or item

@@ -117,10 +117,15 @@ function Classifier.Get(itemID)
   }
 
   if subID == SUB_FOOD then
-    info.buff = text:find(L["PAT_WELLFED"]) ~= nil or text:find(L["PAT_INCREASES"]) ~= nil
+    local wellFed = text:find(L["PAT_WELLFED"]) ~= nil
+    info.buff = wellFed or text:find(L["PAT_INCREASES"]) ~= nil or next(stats) ~= nil
     if hasHealth then info.cats.food = true end
     if hasMana then info.cats.water = true end
-    if info.buff then info.cats.buffFood = true end   -- its own category, for the buff-food mode
+    if wellFed then
+      info.cats.buffFood = true      -- the usual "Well Fed" food
+    elseif info.buff then
+      info.cats.miscBuff = true      -- a buff without Well Fed (Raptor Punch, a stat drink)
+    end
   elseif subID == SUB_POTION then
     if hasHealth then info.cats.healthPotion = true end
     if hasMana then info.cats.manaPotion = true end

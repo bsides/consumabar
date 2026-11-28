@@ -44,8 +44,8 @@ end
 
 -- The stat priority list and a label for it.
 function Spec.Priority()
-  local db = ns.db
-  if type(db.manualStats) == "table" then return db.manualStats, "manual" end
+  local manual = ns.Cfg.ManualStats()
+  if manual then return manual, "manual" end
   local _, class = UnitClass("player")
   local prof = ns.STAT_PROFILES[class]
   if not prof then return {}, nil end
