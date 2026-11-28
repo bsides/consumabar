@@ -1,0 +1,11 @@
+package-as: ConsumaBar
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - README.md
+  - CHANGELOG.md
+  - .gitignore
+  - .pkgmeta

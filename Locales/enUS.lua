@@ -21,7 +21,7 @@ for _, k in ipairs({
   "(none)", "Intellect", "Spirit", "Stamina", "Strength", "Agility", "Attack power", "Spell power",
   "Manual size", "Main bar", "Bar 2", "Left bar", "Right bar", "Bar 5", "Bar 6", "Bar 7", "Bar 8",
   "Show key bindings", "Set the keys in Options > Key Bindings > AddOns > ConsumaBar.",
-  "Position", "Consuma bar", "The best food, water, potion and bandage in your bags, one button each.",
+  "Position", "ConsumaBar", "The best food, water, potion and bandage in your bags, one button each.",
   "Layout", "Vertical", "Stack the buttons top to bottom.", "Size follows",
   "Use the button size and spacing of a Daylight UI action bar.", "Button size", "Spacing",
   "Fade", "Fade when", "The mouse over the bar always makes it opaque.", "Never", "Out of combat",

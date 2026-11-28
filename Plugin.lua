@@ -49,7 +49,7 @@ local function notMage() return select(2, UnitClass("player")) ~= "MAGE" end
 
 local page = {
   id = "main",
-  label = L["Consuma bar"],
+  label = L["ConsumaBar"],
   desc = L["The best food, water, potion and bandage in your bags, one button each."],
   groups = {
     { label = L["Layout"], items = {
@@ -101,7 +101,7 @@ local ok, err = pcall(function()
   })
   D:RegisterModule("ConsumaBar", {
     plugin = "ConsumaBar",
-    label = L["Consuma bar"],
+    label = L["ConsumaBar"],
     defaults = ns.panelDefaults,
     options = { pages = { page } },
   })

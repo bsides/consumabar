@@ -165,7 +165,7 @@ local function tryRegisterMover()
   local A = ns.Skin.API()
   if not A or not A.For then return end
   local ok, res = pcall(function()
-    return A.For("ConsumaBar").RegisterMover(frame, "consumabar", "Consuma bar",
+    return A.For("ConsumaBar").RegisterMover(frame, "consumabar", "ConsumaBar",
       { "CENTER", UIParent, "CENTER", 0, -200 })
   end)
   if ok and res then moverRegistered = true; Bar.ApplyPosition() end

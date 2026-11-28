@@ -3,6 +3,8 @@
 ## Notes: Shows the best consumable you can use, per category - mage: conjure buttons too.
 ## Author: Bisso
 ## Version: 0.4.0
+## X-Website: https://github.com/bsides/consumabar
+## X-License: MIT
 ## SavedVariables: ConsumaBarDB
 ## OptionalDeps: DaylightUI
 
