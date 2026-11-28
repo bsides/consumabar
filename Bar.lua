@@ -161,7 +161,7 @@ end)
 
 -- Slash commands
 local cmds = ns.commands
-cmds["refresh"] = function() Bar.Request() end
+cmds["refresh"] = function() ns.Classifier.Wipe(); retries = 0; Bar.Request() end
 cmds["scan"] = function() ns.Scanner.Debug() end
 cmds["lock"] = function() ns.db.locked = true; Bar.ApplyPosition() end
 cmds["unlock"] = function() ns.db.locked = false; Bar.ApplyPosition() end

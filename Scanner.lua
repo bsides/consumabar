@@ -83,9 +83,9 @@ function Scanner.Debug()
       local cats = {}
       for c in pairs(info.cats) do cats[#cats + 1] = c end
       table.sort(cats)
-      ns.Print(("%s: sub %s cats=[%s] value=%s minLvl=%s conjured=%s buff=%s"):format(
+      ns.Print(("%s: sub %s cats=[%s] value=%s minLvl=%s conjured=%s buff=%s lines=%s"):format(
         select(2, C_Item.GetItemInfo(id)) or id, info.subID, table.concat(cats, ","),
-        info.value, info.minLevel, tostring(info.conjured), tostring(info.buff)))
+        info.value, info.minLevel, tostring(info.conjured), tostring(info.buff), tostring(info.nlines)))
       n = n + 1
     end
   end

@@ -214,7 +214,7 @@ local function tryKV(label, fn, ...)
   add(("  %s -> %s"):format(label, ok and kv(res) or ("ERROR " .. tostring(res))))
 end
 
-local function traits()
+local function traits(all)
   if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits) then
     add("  no C_Traits / C_ClassTalents"); return
   end
@@ -235,9 +235,9 @@ local function traits()
     local bought, shown = 0, 0
     for _, nodeID in ipairs(nodes) do
       local n = C_Traits.GetNodeInfo(cfg, nodeID)
-      if n and (n.currentRank or 0) > 0 then
-        bought = bought + 1
-        if shown < 70 then
+      if n and (all or (n.currentRank or 0) > 0) then
+        if (n.currentRank or 0) > 0 then bought = bought + 1 end
+        if shown < 120 then
           shown = shown + 1
           local name = "?"
           local entryID = (n.activeEntry and n.activeEntry.entryID) or (n.entryIDs and n.entryIDs[1])
@@ -287,6 +287,26 @@ ns.commands["probe2"] = function()
   add("ConsumaBar probe2")
   section("Talent trees (C_Traits)", traits)
   section("Tooltips of food / potions / bandages", tooltips)
+  show(table.concat(out, "\n"))
+  ns.Print(L["Probe finished. Copy the text from the window and send it back."])
+end
+
+-- /cbar probe3 : every talent node of the class (with its map position) and the
+-- specialization calls, to work out how to tell the "spec" apart.
+ns.commands["probe3"] = function()
+  wipe(out)
+  add("ConsumaBar probe3")
+  section("All talent nodes (rank 0 = not bought)", function() traits(true) end)
+  section("Specialization calls", function()
+    local S = C_SpecializationInfo
+    if not S then add("  no C_SpecializationInfo"); return end
+    for _, fname in ipairs({ "GetNumSpecializations", "GetSpecialization" }) do
+      if S[fname] then try("C_SpecializationInfo." .. fname .. "()", S[fname]) end
+    end
+    if S.GetSpecializationInfo then
+      for i = 1, 4 do try("GetSpecializationInfo(" .. i .. ")", S.GetSpecializationInfo, i) end
+    end
+  end)
   show(table.concat(out, "\n"))
   ns.Print(L["Probe finished. Copy the text from the window and send it back."])
 end

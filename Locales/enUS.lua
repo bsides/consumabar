@@ -4,7 +4,7 @@
 local _, ns = ...
 local L = ns.L
 
-L["Commands: scan, refresh, lock, unlock, size N, spacing N, vertical, toggle <category>, probe, probe2"] = "Commands: scan, refresh, lock, unlock, size N, spacing N, vertical, toggle <category>, probe, probe2"
+L["Commands: scan, refresh, lock, unlock, size N, spacing N, vertical, toggle <category>, probe, probe2, probe3"] = "Commands: scan, refresh, lock, unlock, size N, spacing N, vertical, toggle <category>, probe, probe2, probe3"
 L["Food"] = "Food"
 L["Water"] = "Water"
 L["Health potion"] = "Health potion"
@@ -18,10 +18,12 @@ L["Probe window could not open; output printed to chat."] = "Probe window could 
 -- Tooltip patterns. Lowercase Lua patterns matched against the lowercased
 -- tooltip text. Translate these for a non-English client, or item
 -- classification will not work there.
-L["PAT_HEALTH"] = "health"
-L["PAT_MANA"] = "mana"
+L["PAT_RESTORES_HEALTH"] = "restores %d+ health"
+L["PAT_RESTORES_HEALTH_RANGE"] = "restores %d+ to %d+ health"
+L["PAT_RESTORES_MANA"] = "restores %d+ mana"
+L["PAT_RESTORES_MANA_RANGE"] = "restores %d+ to %d+ mana"
 L["PAT_WELLFED"] = "well fed"
-L["PAT_INCREASES"] = "increases your"
+L["PAT_INCREASES"] = "increases "
 L["PAT_CONJURED"] = "conjured"
 L["PAT_RESTORES_RANGE"] = "restores (%d+) to (%d+)"
 L["PAT_RESTORES"] = "restores (%d+)"
