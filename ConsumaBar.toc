@@ -2,7 +2,7 @@
 ## Title: ConsumaBar
 ## Notes: Shows the best consumable you can use, per category - mage: conjure buttons too.
 ## Author: Bisso
-## Version: 0.2.1
+## Version: 0.3.0
 ## SavedVariables: ConsumaBarDB
 ## OptionalDeps: DaylightUI
 
@@ -11,6 +11,7 @@ Locales\enUS.lua
 Locales\ptBR.lua
 Data.lua
 Classifier.lua
+Spec.lua
 Scanner.lua
 Skin.lua
 Bar.lua

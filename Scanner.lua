@@ -23,6 +23,23 @@ local function better(a, b)
   return a.id > b.id
 end
 
+-- Buff food: the first stat in the priority list that differs decides.
+local function betterBuff(a, b, prio)
+  for _, stat in ipairs(prio) do
+    local x, y = a.stats[stat] or 0, b.stats[stat] or 0
+    if x ~= y then return x > y end
+  end
+  return better(a, b)
+end
+
+local function matchesPriority(info, prio)
+  if #prio == 0 then return true end      -- no profile for this class: accept any buff
+  for _, stat in ipairs(prio) do
+    if (info.stats[stat] or 0) > 0 then return true end
+  end
+  return false
+end
+
 local function spellKnown(spellID)
   return C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(spellID) == true
 end
@@ -46,7 +63,8 @@ function Scanner.Scan()
     end
   end
 
-  local entries = {}
+  local prio = ns.Spec.Priority()
+  local entries, taken = {}, {}
   for _, cat in ipairs(ns.CATEGORIES) do
     if db.categories[cat] then
       local pool = byCat[cat] or {}
@@ -58,10 +76,17 @@ function Scanner.Scan()
         pool = conjured
       end
       local best
-      for _, it in ipairs(pool) do if not best or better(it, best) then best = it end end
-      if best then
+      for _, it in ipairs(pool) do
+        if cat == "buffFood" then
+          if matchesPriority(it, prio) and (not best or betterBuff(it, best, prio)) then best = it end
+        elseif not best or better(it, best) then
+          best = it
+        end
+      end
+      if best and not taken[best.id] then      -- the same item never gets two buttons
+        taken[best.id] = true
         entries[#entries + 1] = { cat = cat, itemID = best.id, count = C_Item.GetItemCount(best.id) }
-      elseif spellID then
+      elseif not best and spellID then
         local info = C_Spell.GetSpellInfo(spellID)
         if info then
           entries[#entries + 1] = { cat = cat, spellID = spellID, spell = info.name, icon = info.iconID }
@@ -78,16 +103,19 @@ function Scanner.Debug()
   for id in pairs(bagItemIDs()) do
     local info = ns.Classifier.Get(id)
     if info == nil then
-      ns.Print(("%d: tooltip not loaded yet"):format(id)); n = n + 1
+      ns.Print(("%d: data not loaded yet"):format(id)); n = n + 1
     elseif info then
-      local cats = {}
+      local cats, stats = {}, {}
       for c in pairs(info.cats) do cats[#cats + 1] = c end
-      table.sort(cats)
-      ns.Print(("%s: sub %s cats=[%s] value=%s minLvl=%s conjured=%s buff=%s lines=%s"):format(
-        select(2, C_Item.GetItemInfo(id)) or id, info.subID, table.concat(cats, ","),
-        info.value, info.minLevel, tostring(info.conjured), tostring(info.buff), tostring(info.nlines)))
-      n = n + 1
+      for s, v in pairs(info.stats) do stats[#stats + 1] = s .. "=" .. v end
+      table.sort(cats); table.sort(stats)
+      if #cats > 0 or #stats > 0 then
+        ns.Print(("%s: cats=[%s] value=%s minLvl=%s conjured=%s stats=[%s]"):format(
+          select(2, C_Item.GetItemInfo(id)) or id, table.concat(cats, ","),
+          info.value, info.minLevel, tostring(info.conjured), table.concat(stats, ",")))
+        n = n + 1
+      end
     end
   end
-  if n == 0 then ns.Print("no consumables in bags") end
+  if n == 0 then ns.Print("no food, potions or bandages in bags") end
 end

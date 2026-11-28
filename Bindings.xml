@@ -1,0 +1,8 @@
+<Bindings>
+  <Binding name="CLICK ConsumaBarBtn_food:LeftButton" header="CONSUMABAR" category="ADDONS"></Binding>
+  <Binding name="CLICK ConsumaBarBtn_buffFood:LeftButton" category="ADDONS"></Binding>
+  <Binding name="CLICK ConsumaBarBtn_water:LeftButton" category="ADDONS"></Binding>
+  <Binding name="CLICK ConsumaBarBtn_healthPotion:LeftButton" category="ADDONS"></Binding>
+  <Binding name="CLICK ConsumaBarBtn_manaPotion:LeftButton" category="ADDONS"></Binding>
+  <Binding name="CLICK ConsumaBarBtn_bandage:LeftButton" category="ADDONS"></Binding>
+</Bindings>

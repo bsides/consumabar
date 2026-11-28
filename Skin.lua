@@ -28,8 +28,9 @@ function Skin.Setup(btn)
   btn.cooldown:EnableMouse(false)
 
   btn.count = art:CreateFontString(nil, "OVERLAY")
-  btn.count:SetFontObject("NumberFontNormal")
   btn.count:SetPoint("BOTTOMRIGHT", -3, 3)
+  btn.key = art:CreateFontString(nil, "OVERLAY")
+  btn.key:SetPoint("TOPLEFT", 3, -3)
 
   btn.bg = btn:CreateTexture(nil, "BACKGROUND")
   btn.bg:SetAllPoints()
@@ -47,14 +48,30 @@ function Skin.Restyle(btn)
   btn.cooldown:ClearAllPoints()
   btn.cooldown:SetAllPoints(btn.icon)
   btn.bg:SetShown(A == nil)
+  local fontSet = false
   if A then
     pcall(A.Skin, btn, { borderPx = BORDER })
-    pcall(function()
-      btn.count:SetFont(A.Font(), 13, "OUTLINE")
+    fontSet = pcall(function()
+      local font = A.Font()
+      btn.count:SetFont(font, 13, "OUTLINE")
+      btn.key:SetFont(font, 11, "OUTLINE")
       local c = A.Colors().VALUE
-      btn.count:SetTextColor(c[1] or c.r, c[2] or c.g, c[3] or c.b)
+      local r, g, b = c[1] or c.r, c[2] or c.g, c[3] or c.b
+      btn.count:SetTextColor(r, g, b)
+      btn.key:SetTextColor(r, g, b)
     end)
-  else
-    btn.count:SetFontObject("NumberFontNormal")
   end
+  if not fontSet then
+    btn.count:SetFontObject("NumberFontNormal")
+    btn.key:SetFontObject("NumberFontNormalSmall")
+  end
+end
+
+local function short(key)
+  return (key:gsub("ALT%-", "A"):gsub("CTRL%-", "C"):gsub("SHIFT%-", "S")
+             :gsub("NUMPAD", "N"):gsub("BUTTON", "M"):gsub("MOUSEWHEELUP", "WU"):gsub("MOUSEWHEELDOWN", "WD"))
+end
+
+function Skin.SetKey(btn, key)
+  btn.key:SetText(key and short(key) or "")
 end

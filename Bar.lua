@@ -10,7 +10,7 @@ frame:SetMovable(true)
 frame:SetClampedToScreen(true)
 Bar.frame = frame
 
-local handle = CreateFrame("Frame", nil, frame)   -- drag handle, only without DaylightUI's mover
+local handle = CreateFrame("Frame", nil, frame)   -- drag handle, used when DaylightUI's mover is not
 handle:SetSize(14, 14)
 handle:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, 2)
 handle.tex = handle:CreateTexture(nil, "OVERLAY")
@@ -25,26 +25,33 @@ handle:SetScript("OnDragStop", function()
   ns.db.point, ns.db.x, ns.db.y = p, x, y
 end)
 
-local buttons, dirty, retries = {}, false, 0
+local buttons = {}                 -- category -> button, made once at login
+local dirty, retries = false, 0
 local moverRegistered = false
 
-local function newButton(i)
-  local b = CreateFrame("Button", "ConsumaBarButton" .. i, frame, "SecureActionButtonTemplate")
-  b:RegisterForClicks("AnyUp")
-  b:SetAttribute("useOnKeyDown", false)
-  b:SetAttribute("type", "macro")
-  ns.Skin.Setup(b)
-  b:SetScript("OnEnter", function(self)
-    local e = self.entry
-    if not e then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if e.itemID then pcall(GameTooltip.SetItemByID, GameTooltip, e.itemID)
-    elseif e.spellID then pcall(GameTooltip.SetSpellByID, GameTooltip, e.spellID) end
-    GameTooltip:Show()
-  end)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  buttons[i] = b
-  return b
+-- ---------------------------------------------------------------- buttons
+local function bindingName(cat) return "CLICK ConsumaBarBtn_" .. cat .. ":LeftButton" end
+
+local function makeButtons()
+  for _, cat in ipairs(ns.CATEGORIES) do
+    local b = CreateFrame("Button", "ConsumaBarBtn_" .. cat, frame, "SecureActionButtonTemplate")
+    b.cat = cat
+    b:RegisterForClicks("AnyUp")
+    b:SetAttribute("useOnKeyDown", false)
+    b:SetAttribute("type", "macro")
+    ns.Skin.Setup(b)
+    b:SetScript("OnEnter", function(self)
+      local e = self.entry
+      if not e then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      if e.itemID then pcall(GameTooltip.SetItemByID, GameTooltip, e.itemID)
+      elseif e.spellID then pcall(GameTooltip.SetSpellByID, GameTooltip, e.spellID) end
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Hide()
+    buttons[cat] = b
+  end
 end
 
 local function apply(b, e)
@@ -60,8 +67,15 @@ local function apply(b, e)
   end
 end
 
+function Bar.UpdateKeys()
+  for cat, b in pairs(buttons) do
+    local key = ns.db.keys and GetBindingKey(bindingName(cat)) or nil
+    ns.Skin.SetKey(b, key)
+  end
+end
+
 function Bar.UpdateCooldowns()
-  for _, b in ipairs(buttons) do
+  for _, b in pairs(buttons) do
     local e = b:IsShown() and b.entry
     if e then
       pcall(function()
@@ -77,35 +91,51 @@ function Bar.UpdateCooldowns()
   end
 end
 
+-- Button size and spacing, from the followed Daylight UI action bar when asked.
+local function currentSize()
+  local db, A = ns.db, ns.Skin.API()
+  local size, gap
+  if A and db.followBar then
+    pcall(function()
+      local b = A.GetActionButton(db.followBar, 1)
+      local w = b and b:GetWidth()
+      if w and w > 8 then size = w * b:GetEffectiveScale() / UIParent:GetEffectiveScale() end
+      local pad = A.GetSetting("ActionBars", "bars." .. db.followBar .. ".pad")
+      if type(pad) == "number" then gap = pad end
+    end)
+  end
+  return size or db.size, gap or db.spacing
+end
+
 function Bar.Refresh()
   dirty = false
-  if InCombatLockdown() then return end    -- redone at PLAYER_REGEN_ENABLED
+  if InCombatLockdown() then return end     -- redone at PLAYER_REGEN_ENABLED
   local db = ns.db
   local entries, waiting = ns.Scanner.Scan()
+  local size, gap = currentSize()
 
-  local size, gap = db.size, db.spacing
-  for i = 1, math.max(#entries, #buttons) do
-    local e = entries[i]
-    local b = buttons[i] or newButton(i)
-    if e then
-      local off = (i - 1) * (size + gap)
-      b:SetSize(size, size)
-      b:ClearAllPoints()
-      if db.vertical then b:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -off)
-      else b:SetPoint("TOPLEFT", frame, "TOPLEFT", off, 0) end
-      apply(b, e)
-      ns.Skin.Restyle(b)
-      b:Show()
-    else
-      b.entry = nil
-      b:Hide()
-    end
+  local used = {}
+  for i, e in ipairs(entries) do
+    local b = buttons[e.cat]
+    used[b] = true
+    local off = (i - 1) * (size + gap)
+    b:SetSize(size, size)
+    b:ClearAllPoints()
+    if db.vertical then b:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -off)
+    else b:SetPoint("TOPLEFT", frame, "TOPLEFT", off, 0) end
+    apply(b, e)
+    ns.Skin.Restyle(b)
+    b:Show()
+  end
+  for _, b in pairs(buttons) do
+    if not used[b] then b.entry = nil; b:SetAttribute("macrotext", nil); b:Hide() end
   end
   local len = math.max(#entries, 1) * (size + gap) - gap
   if db.vertical then frame:SetSize(size, len) else frame:SetSize(len, size) end
+  Bar.UpdateKeys()
   Bar.UpdateCooldowns()
 
-  if waiting and retries < 5 then   -- an item's tooltip was not loaded yet
+  if waiting and retries < 6 then       -- some item's data was not loaded yet
     retries = retries + 1
     C_Timer.After(1.5, Bar.Request)
   elseif not waiting then
@@ -119,6 +149,7 @@ function Bar.Request()
   C_Timer.After(0.2, Bar.Refresh)
 end
 
+-- ---------------------------------------------------------------- position
 function Bar.ApplyPosition()
   local db = ns.db
   if not moverRegistered then
@@ -139,41 +170,124 @@ local function tryRegisterMover()
   if ok and res then moverRegistered = true; Bar.ApplyPosition() end
 end
 
+-- ---------------------------------------------------------------- fade
+local alpha, lastOver = 1, 0
+local function fadeTick()
+  local f = ns.db.fade
+  local now = GetTime()
+  if frame:IsMouseOver() then lastOver = now end
+  local combat = UnitAffectingCombat("player")
+  local faded = f.mode == "always" or (f.mode == "ooc" and not combat) or (f.mode == "combat" and combat)
+  if not ns.db.locked then faded = false end      -- moving it: keep it visible
+  local target = (faded and (now - lastOver) > f.delay) and f.alpha or 1
+  if math.abs(alpha - target) > 0.01 then
+    alpha = alpha + (target - alpha) * 0.3
+    frame:SetAlpha(alpha)
+  elseif alpha ~= target then
+    alpha = target
+    frame:SetAlpha(alpha)
+  end
+end
+
+-- ---------------------------------------------------------------- startup
 ns.OnInit(function()
+  makeButtons()
   Bar.ApplyPosition()
   tryRegisterMover()
   local A = ns.Skin.API()
   if A and A.On then
     pcall(A.On, "Login", tryRegisterMover, "ConsumaBar")
     pcall(A.On, "StyleChanged", Bar.Request, "ConsumaBar")
+    pcall(A.On, "SettingChanged", function(scope)
+      if scope == "ActionBars" or scope == "general" then Bar.Request() end
+    end, "ConsumaBar")
   end
 
   local ev = CreateFrame("Frame")
   for _, name in ipairs({ "BAG_UPDATE_DELAYED", "SPELLS_CHANGED", "PLAYER_LEVEL_UP",
-      "GET_ITEM_INFO_RECEIVED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_COOLDOWN" }) do
+      "GET_ITEM_INFO_RECEIVED", "SPELL_DATA_LOAD_RESULT", "PLAYER_REGEN_ENABLED",
+      "BAG_UPDATE_COOLDOWN", "UPDATE_BINDINGS", "TRAIT_CONFIG_UPDATED",
+      "ACTIVE_PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE" }) do
     pcall(ev.RegisterEvent, ev, name)
   end
   ev:SetScript("OnEvent", function(_, name)
-    if name == "BAG_UPDATE_COOLDOWN" then Bar.UpdateCooldowns() else Bar.Request() end
+    if name == "BAG_UPDATE_COOLDOWN" then Bar.UpdateCooldowns()
+    elseif name == "UPDATE_BINDINGS" then Bar.UpdateKeys()
+    else
+      if name ~= "GET_ITEM_INFO_RECEIVED" and name ~= "SPELL_DATA_LOAD_RESULT" and name ~= "BAG_UPDATE_DELAYED" then
+        ns.Spec.Refresh()
+      end
+      Bar.Request()
+    end
   end)
+  C_Timer.NewTicker(0.05, function() pcall(fadeTick) end)
+  ns.Spec.Refresh()
   Bar.Request()
 end)
 
--- Slash commands
-local cmds = ns.commands
-cmds["refresh"] = function() ns.Classifier.Wipe(); retries = 0; Bar.Request() end
+-- ---------------------------------------------------------------- commands
+local cmds, db = ns.commands, function() return ns.db end
+local function num(a) return tonumber(a) end
+
+cmds["refresh"] = function() ns.Classifier.Wipe(); retries = 0; ns.Spec.Refresh(); Bar.Request() end
 cmds["scan"] = function() ns.Scanner.Debug() end
-cmds["lock"] = function() ns.db.locked = true; Bar.ApplyPosition() end
-cmds["unlock"] = function() ns.db.locked = false; Bar.ApplyPosition() end
-cmds["vertical"] = function() ns.db.vertical = not ns.db.vertical; Bar.Request() end
-cmds["size"] = function(a) local n = tonumber(a); if n then ns.db.size = n; Bar.Request() end end
-cmds["spacing"] = function(a) local n = tonumber(a); if n then ns.db.spacing = n; Bar.Request() end end
+cmds["dump"] = function(a) ns.Classifier.Dump(a) end
+cmds["vertical"] = function() db().vertical = not db().vertical; Bar.Request() end
+cmds["size"] = function(a) if num(a) then db().size = num(a); Bar.Request() end end
+cmds["spacing"] = function(a) if num(a) then db().spacing = num(a); Bar.Request() end end
+cmds["alpha"] = function(a) local n = num(a); if n then db().fade.alpha = math.max(0, math.min(1, n)) end end
+
+cmds["unlock"] = function()
+  if moverRegistered then
+    ns.Print("Daylight UI holds this bar's position: use /dui unlock (grid and magnets), then /dui unlock again to lock.")
+    return
+  end
+  db().locked = false; Bar.ApplyPosition()
+end
+cmds["lock"] = function() db().locked = true; Bar.ApplyPosition() end
+
+cmds["follow"] = function(a)
+  a = a:lower()
+  if a == "off" or a == "false" then db().followBar = false
+  elseif a ~= "" then db().followBar = a
+  else ns.Print("follow <bar>: main, bar2, left, right, bar5-bar8 | follow off") return end
+  Bar.Request()
+end
+
+cmds["fade"] = function(a)
+  a = a:lower()
+  if a == "never" or a == "ooc" or a == "combat" or a == "always" then db().fade.mode = a
+  else ns.Print("fade never | ooc (faded out of combat) | combat (faded in combat) | always; mouse over = opaque") end
+end
+
+cmds["keys"] = function() db().keys = not db().keys; Bar.UpdateKeys() end
+
 cmds["toggle"] = function(a)
-  if ns.CATEGORY_LABEL[a] and ns.db.categories[a] ~= nil then
-    ns.db.categories[a] = not ns.db.categories[a]
-    ns.Print(a .. ": " .. tostring(ns.db.categories[a]))
+  if db().categories[a] ~= nil then
+    db().categories[a] = not db().categories[a]
+    ns.Print(a .. ": " .. tostring(db().categories[a]))
     Bar.Request()
   else
-    ns.Print("toggle: food, water, healthPotion, manaPotion, bandage")
+    ns.Print("toggle: food, buffFood, water, healthPotion, manaPotion, bandage")
   end
+end
+
+cmds["spec"] = function()
+  ns.Spec.Refresh()
+  local prio, label = ns.Spec.Priority()
+  local pts = ns.Spec.points and table.concat(ns.Spec.points, "/") or "?"
+  ns.Print(("talent points per tree: %s  ->  %s  |  buff-food priority: %s"):format(
+    pts, tostring(label), table.concat(prio, " > ")))
+end
+
+cmds["stats"] = function(a)
+  if a == "" or a == "auto" then
+    db().manualStats = false
+  else
+    local list = {}
+    for s in a:gmatch("[%a]+") do list[#list + 1] = s:lower() end
+    db().manualStats = list
+  end
+  Bar.Request()
+  cmds["spec"]()
 end
