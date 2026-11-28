@@ -189,3 +189,104 @@ ns.commands["probe"] = function()
   show(table.concat(out, "\n"))
   ns.Print(L["Probe finished. Copy the text from the window and send it back."])
 end
+
+-- ---------------------------------------------------------------------------
+-- /cbar probe2 : talent trees (C_Traits) and the tooltip text of food, potions
+-- and bandages, which the classifier depends on.
+-- ---------------------------------------------------------------------------
+local function kv(t)
+  if type(t) ~= "table" then return raw(t) end
+  local parts = {}
+  for k, v in pairs(t) do
+    local tv = type(v)
+    if tv == "number" or tv == "string" or tv == "boolean" then
+      parts[#parts + 1] = tostring(k) .. "=" .. raw(v)
+    elseif tv == "table" then
+      parts[#parts + 1] = tostring(k) .. "=<table:" .. #v .. ">"
+    end
+  end
+  table.sort(parts)
+  return table.concat(parts, " ")
+end
+
+local function tryKV(label, fn, ...)
+  local ok, res = pcall(fn, ...)
+  add(("  %s -> %s"):format(label, ok and kv(res) or ("ERROR " .. tostring(res))))
+end
+
+local function traits()
+  if not (C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits) then
+    add("  no C_Traits / C_ClassTalents"); return
+  end
+  local cfg = C_ClassTalents.GetActiveConfigID()
+  add("  configID " .. raw(cfg))
+  if C_SpecializationInfo and C_SpecializationInfo.GetSpecialization then
+    try("C_SpecializationInfo.GetSpecialization()", C_SpecializationInfo.GetSpecialization)
+  end
+  local info = C_Traits.GetConfigInfo(cfg)
+  add("  config: " .. kv(info))
+  for _, treeID in ipairs(info and info.treeIDs or {}) do
+    add("  tree " .. raw(treeID))
+    tryKV("  GetTreeInfo", C_Traits.GetTreeInfo, cfg, treeID)
+    local cur = C_Traits.GetTreeCurrencyInfo and C_Traits.GetTreeCurrencyInfo(cfg, treeID, false)
+    for i, c in ipairs(cur or {}) do add("   currency " .. i .. ": " .. kv(c)) end
+    local nodes = C_Traits.GetTreeNodes(treeID) or {}
+    add("   nodes in tree: " .. #nodes)
+    local bought, shown = 0, 0
+    for _, nodeID in ipairs(nodes) do
+      local n = C_Traits.GetNodeInfo(cfg, nodeID)
+      if n and (n.currentRank or 0) > 0 then
+        bought = bought + 1
+        if shown < 70 then
+          shown = shown + 1
+          local name = "?"
+          local entryID = (n.activeEntry and n.activeEntry.entryID) or (n.entryIDs and n.entryIDs[1])
+          if entryID then
+            local e = C_Traits.GetEntryInfo(cfg, entryID)
+            local d = e and e.definitionID and C_Traits.GetDefinitionInfo(e.definitionID)
+            local sid = d and (d.spellID or d.overriddenSpellID)
+            local si = sid and C_Spell.GetSpellInfo(sid)
+            name = si and si.name or ("def " .. raw(e and e.definitionID))
+          end
+          add(("   node %s rank %s/%s %s posX=%s posY=%s sub=%s"):format(raw(nodeID),
+            raw(n.currentRank), raw(n.maxRanks), name, raw(n.posX), raw(n.posY), raw(n.subTreeID)))
+        end
+      end
+    end
+    add("   purchased nodes: " .. bought)
+  end
+end
+
+local function tooltips()
+  local WANT = { [1] = true, [5] = true, [7] = true }   -- potion, food/drink, bandage
+  local seen, count = {}, 0
+  for bag = 0, 5 do
+    for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
+      local info = C_Container.GetContainerItemInfo(bag, slot)
+      local id = info and info.itemID
+      if id and not seen[id] and count < 10 then
+        local _, _, _, _, _, classID, subID = C_Item.GetItemInfoInstant(id)
+        if classID == 0 and WANT[subID] then
+          seen[id] = true; count = count + 1
+          add(("  item %s sub %s %s"):format(raw(id), raw(subID), raw(info.hyperlink)))
+          local data = C_TooltipInfo.GetItemByID(id)
+          for i, line in ipairs(data and data.lines or {}) do
+            if i > 14 then break end
+            add(("      L: %s | R: %s"):format(raw(line.leftText), raw(line.rightText)))
+          end
+        end
+      end
+    end
+  end
+  add("  GlobalString ITEM_CONJURED = " .. raw(_G.ITEM_CONJURED))
+  add("  GlobalString ITEM_MIN_LEVEL = " .. raw(_G.ITEM_MIN_LEVEL))
+end
+
+ns.commands["probe2"] = function()
+  wipe(out)
+  add("ConsumaBar probe2")
+  section("Talent trees (C_Traits)", traits)
+  section("Tooltips of food / potions / bandages", tooltips)
+  show(table.concat(out, "\n"))
+  ns.Print(L["Probe finished. Copy the text from the window and send it back."])
+end
